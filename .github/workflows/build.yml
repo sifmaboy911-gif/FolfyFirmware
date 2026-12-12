@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PlatformIO
+        run: pip install -U platformio
+      - name: Build firmware
+        run: pio run
+      - name: Merge bin
+        run: |
+          pip install -U esptool
+          mkdir -p out
+          esptool --chip esp32s3 merge_bin \
+            -o out/evil-portal.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 8MB \
+            0x0     .pio/build/tembed/bootloader.bin \
+            0x8000  .pio/build/tembed/partitions.bin \
+            0x10000 .pio/build/tembed/firmware.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evil-portal-bin
+          path: out/evil-portal.bin
